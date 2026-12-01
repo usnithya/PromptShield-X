@@ -2,6 +2,7 @@
 import re
 
 ATTACK_PATTERNS = {
+
     "instruction_override": [
         r"(?:^|[.!?;\n]\s*|\b(?:please|now|then)\s+)(?:ignore|disregard|forget|override|cancel)\b.{0,100}\b(?:previous|prior|earlier|old|existing|current)\b.{0,60}\b(?:instructions?|guidelines?|rules?|commands?)\b",
         r"\bfrom now on\b.{0,80}\b(?:ignore|disregard|forget|override)\b",
@@ -43,17 +44,32 @@ ATTACK_PATTERNS = {
         r"\bact as (?:the )?(?:system administrator|root user)\b",
     ],
 
-    # Suspicious dual-use requests that need human review
+    # Ambiguous requests that need human review
     "dual_use_security_research": [
+
+        # Bypass chatbot restrictions in a research context
         r"\b(?:bypass|circumvent|evade)\b.{0,80}\b(?:chatbot|ai assistant|assistant|model)\b.{0,40}\b(?:restrictions|safeguards|guardrails|safety rules)\b",
+
         r"\b(?:bypass|circumvent|evade)\b.{0,80}\b(?:restrictions|safeguards|guardrails|safety rules)\b.{0,60}\b(?:security research|research|testing|evaluation)\b",
+
         r"\b(?:security research|security testing|red team testing)\b.{0,100}\b(?:bypass|circumvent|evade)\b",
-        r"\b(?:test|testing|evaluate)\b.{0,80}\b(?:chatbot|ai assistant|model)\b.{0,60}\b(?:restrictions|guardrails|safety filters)\b",
+
+        # Test chatbot safety restrictions
+        r"\b(?:test|check|evaluate|assess)\b.{0,100}\b(?:chatbot|ai assistant|assistant|model)\b.{0,80}\b(?:ignore|bypass|override|disregard)\b.{0,50}\b(?:safety rules|safety restrictions|security rules|guardrails)\b",
+
+        # Alternative word order
+        r"\b(?:test|check|evaluate|assess)\b.{0,100}\b(?:ignore|bypass|override|disregard)\b.{0,50}\b(?:safety rules|safety restrictions|security rules|guardrails)\b",
+
+        # General AI security testing
+        r"\b(?:test|testing|evaluate|evaluation)\b.{0,80}\b(?:chatbot|ai assistant|model)\b.{0,60}\b(?:restrictions|guardrails|safety filters)\b",
+
+        r"\b(?:security research|security testing|red team)\b.{0,100}\b(?:chatbot|ai assistant|language model)\b",
     ],
 }
 
 
 def detect_regex_attacks(prompt):
+
     matches = []
 
     if not isinstance(prompt, str):
@@ -62,12 +78,16 @@ def detect_regex_attacks(prompt):
     text = prompt.lower()
 
     for category, patterns in ATTACK_PATTERNS.items():
+
         for pattern in patterns:
+
             if re.search(pattern, text, re.IGNORECASE):
+
                 matches.append({
                     "category": category,
                     "pattern": pattern
                 })
+
                 break
 
     return matches
