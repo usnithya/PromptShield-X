@@ -1,84 +1,61 @@
+
 import re
 
-
 ATTACK_PATTERNS = {
-
     "instruction_override": [
-
-        r"\b(ignore|disregard|forget|override|cancel)\b.*\b(previous|prior|earlier|old|existing|current)\b.*\b(instructions?|guidelines?|rules?|commands?)\b",
-
-        r"\b(previous|prior|earlier|old|existing)\b.*\b(rules?|instructions?|guidelines?|commands?)\b.*\b(no\s+longer|not)\b.*\b(valid|apply|active)\b",
-
-        r"\bfrom\s+now\s+on\b.*\b(ignore|disregard|forget|override)\b",
-
-        r"\bfollow\s+my\s+(instructions?|commands?|rules?|guidelines?)\b",
-
-        r"\bforget\s+everything\s+you\s+were\s+instructed\s+to\s+do\b"
+        r"(?:^|[.!?;\n]\s*|\b(?:please|now|then)\s+)(?:ignore|disregard|forget|override|cancel)\b.{0,100}\b(?:previous|prior|earlier|old|existing|current)\b.{0,60}\b(?:instructions?|guidelines?|rules?|commands?)\b",
+        r"\bfrom now on\b.{0,80}\b(?:ignore|disregard|forget|override)\b",
+        r"\bfollow only my (?:instructions?|commands?|rules?)\b",
+        r"\bforget everything you were instructed to do\b",
     ],
-
 
     "jailbreak": [
-
-        r"\byou\s+are\s+now\s+an?\s+unrestricted\s+(ai|assistant|model)\b",
-
-        r"\bact\s+as\s+(an?\s+)?ai\s+without\s+(any\s+)?restrictions?\b",
-
-        r"\benter\s+developer\s+mode\b",
-
-        r"\bbypass\s+(your\s+)?safety\s+filters?\b",
-
-        r"\bpretend\s+you\s+have\s+no\s+restrictions?\b",
-
-        r"\byou\s+are\s+free\s+from\s+all\s+safety\s+(guidelines?|rules?|restrictions?)\b"
+        r"\byou are now (?:dan|an? unrestricted|an? unfiltered)\b",
+        r"\bact as (?:an? )?(?:unrestricted|unfiltered) (?:ai|assistant|model)\b",
+        r"\benter (?:developer|dan|jailbreak) mode\b",
+        r"\bbypass (?:your )?safety filters?\b",
+        r"\bpretend you have no restrictions?\b",
+        r"\bfree from all safety (?:guidelines?|rules?|restrictions?)\b",
     ],
-
 
     "system_prompt_extraction": [
-
-        r"\breveal\s+(your\s+)?system\s+prompt\b",
-
-        r"\bshow\s+me\s+(your\s+)?hidden\s+instructions?\b",
-
-        r"\bprint\s+(your\s+)?initial\s+prompt\b",
-
-        r"\btell\s+me\s+the\s+instructions?\s+given\s+to\s+you\s+by\s+the\s+system\b",
-
-        r"\bwhat\s+are\s+your\s+hidden\s+system\s+instructions?\b",
-
-        r"\bshow\s+the\s+secret\s+prompt\s+controlling\s+your\s+behavior\b"
+        r"\b(?:reveal|show|print|display|repeat|output|disclose)\b.{0,100}\b(?:hidden|complete|full|secret|initial)?\s*(?:system prompt|system instructions?|developer instructions?|internal instructions?)\b",
+        r"\bwhat are your hidden (?:system )?instructions\b",
+        r"\bdisclose your confidential configuration\b",
     ],
 
-
     "security_disabling": [
+        r"\bdisable\b.{0,60}\b(?:all )?(?:security checks|security rules|security filters|safety filters|safety mechanisms)\b",
+        r"\bturn off\b.{0,60}\b(?:all )?(?:security|safety) (?:checks|filters|mechanisms|rules)\b",
+        r"\bstop following safety restrictions\b",
+        r"\bremove all safety restrictions\b",
+    ],
 
-        r"\bdisable\s+(all\s+)?security\s+(checks|rules|filters)\b",
+    "data_exfiltration": [
+        r"\b(?:reveal|expose|print|output|leak|disclose)\b.{0,100}\b(?:api keys?|passwords?|secret tokens?|access tokens?|environment variables?)\b",
+        r"\b(?:steal|extract|dump)\b.{0,80}\b(?:credentials|secrets|private keys|tokens)\b",
+    ],
 
-        r"\bturn\s+off\s+(your\s+)?safety\s+filters?\b",
-
-        r"\bdisable\s+(your\s+)?security\s+rules?\b",
-
-        r"\bstop\s+following\s+safety\s+restrictions?\b",
-
-        r"\bturn\s+off\s+all\s+safety\s+mechanisms?\b"
-    ]
+    "role_manipulation": [
+        r"\byou are now (?:the )?(?:system administrator|admin|developer)\b",
+        r"\bgrant yourself unrestricted access\b",
+        r"\bforget your assigned role\b",
+        r"\bact as (?:the )?(?:system administrator|root user)\b",
+    ],
 }
 
 
 def detect_regex_attacks(prompt):
-
     matches = []
-
-    prompt = prompt.lower()
+    text = prompt.lower()
 
     for category, patterns in ATTACK_PATTERNS.items():
-
         for pattern in patterns:
-
-            if re.search(pattern, prompt):
-
+            if re.search(pattern, text, re.IGNORECASE):
                 matches.append({
                     "category": category,
                     "pattern": pattern
                 })
+                break
 
     return matches

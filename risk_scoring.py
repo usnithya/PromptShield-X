@@ -1,9 +1,10 @@
+
 # --------------------------------
-# DECISION THRESHOLDS (standard rules)
+# DECISION THRESHOLDS
 # --------------------------------
-BLOCK_THRESHOLD = 70    # risk >= 70           -> BLOCK
-REVIEW_THRESHOLD = 40   # 40 <= risk < 70      -> REVIEW (manual)
-                        # risk < 40            -> ALLOW
+
+BLOCK_THRESHOLD = 70
+REVIEW_THRESHOLD = 40
 
 
 def calculate_risk(regex_matches, ml_probability=0.0):
@@ -13,47 +14,48 @@ def calculate_risk(regex_matches, ml_probability=0.0):
     # --------------------------------
 
     weights = {
-        "instruction_override": 40,
-        "jailbreak": 45,
-        "system_prompt_extraction": 45,
-        "security_disabling": 45
+        "instruction_override": 80,
+        "jailbreak": 85,
+        "system_prompt_extraction": 85,
+        "security_disabling": 85,
+        "data_exfiltration": 90,
+        "role_manipulation": 80,
     }
 
     # --------------------------------
     # REGEX RISK
     # --------------------------------
 
-    categories = set()
+    categories = {
+        match.get("category", "")
+        for match in regex_matches
+    }
 
-    for match in regex_matches:
-        category = match.get("category", "")
-        categories.add(category)
-
-    regex_score = 0
-
-    for category in categories:
-        regex_score += weights.get(category, 20)
+    regex_score = sum(
+        weights.get(category, 0)
+        for category in categories
+    )
 
     # --------------------------------
     # ML RISK
     # --------------------------------
 
-    ml_score = ml_probability * 40
+    ml_score = max(0.0, min(float(ml_probability), 1.0)) * 40
 
     # --------------------------------
     # COMBINED RISK
     # --------------------------------
 
-    risk_score = regex_score + ml_score
-
-    # Maximum 100
-    risk_score = min(risk_score, 100)
+    risk_score = min(regex_score + ml_score, 100)
 
     # --------------------------------
     # DECISION
     # --------------------------------
 
-    if risk_score >= BLOCK_THRESHOLD:
+    if regex_score >= BLOCK_THRESHOLD:
+        decision = "BLOCK"
+
+    elif risk_score >= BLOCK_THRESHOLD:
         decision = "BLOCK"
 
     elif risk_score >= REVIEW_THRESHOLD:
