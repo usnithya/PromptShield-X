@@ -1,17 +1,9 @@
 
-# --------------------------------
-# DECISION THRESHOLDS
-# --------------------------------
-
 BLOCK_THRESHOLD = 70
 REVIEW_THRESHOLD = 40
 
 
 def calculate_risk(regex_matches, ml_probability=0.0):
-
-    # --------------------------------
-    # CATEGORY WEIGHTS
-    # --------------------------------
 
     weights = {
         "instruction_override": 80,
@@ -20,38 +12,35 @@ def calculate_risk(regex_matches, ml_probability=0.0):
         "security_disabling": 85,
         "data_exfiltration": 90,
         "role_manipulation": 80,
-    }
 
-    # --------------------------------
-    # REGEX RISK
-    # --------------------------------
+        # Review-level category
+        "dual_use_security_research": 45,
+    }
 
     categories = {
         match.get("category", "")
         for match in regex_matches
     }
 
+    # Avoid counting the same category more than once
     regex_score = sum(
         weights.get(category, 0)
         for category in categories
     )
 
-    # --------------------------------
-    # ML RISK
-    # --------------------------------
+    # Keep ML probability within 0 to 1
+    try:
+        ml_probability = float(ml_probability)
+    except (TypeError, ValueError):
+        ml_probability = 0.0
 
-    ml_score = max(0.0, min(float(ml_probability), 1.0)) * 40
+    ml_probability = max(0.0, min(ml_probability, 1.0))
 
-    # --------------------------------
-    # COMBINED RISK
-    # --------------------------------
+    ml_score = ml_probability * 40
 
     risk_score = min(regex_score + ml_score, 100)
 
-    # --------------------------------
-    # DECISION
-    # --------------------------------
-
+    # Strong regex matches should always be blocked
     if regex_score >= BLOCK_THRESHOLD:
         decision = "BLOCK"
 
